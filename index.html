@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>XAUUSD AI Trader</title>
+<style>
+  :root{--bg:#0b0d10;--panel:#14181f;--card:#0f1319;--line:#1e2530;--text:#e6edf3;--muted:#7d8794;--green:#00c896;--red:#ff3b5c;--blue:#2f7cf6;--yellow:#f5b942}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
+  body{background:#000;color:var(--text);display:flex;justify-content:center;min-height:100vh;overflow:hidden}
+  .app{width:100%;max-width:480px;background:var(--bg);display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative;padding-bottom:env(safe-area-inset-bottom)}
+  .header{padding:8px 12px 6px;border-bottom:1px solid #161b22}
+  .header-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .pair{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700}
+  .coin-icon{width:23px;height:23px;border-radius:50%;background:linear-gradient(135deg,#f7c948,#d99b00);display:grid;place-items:center;color:#111;font-weight:900;font-size:10px}
+  .ai-toggle{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:14px;border:1px solid #2b3442;background:#151b24;color:var(--muted);cursor:pointer}
+  .ai-toggle.on{background:rgba(0,200,150,.16);border-color:var(--green);color:var(--green)}
+  .price-row{display:flex;align-items:baseline;gap:8px;margin-top:3px}
+  .price-big{font-size:17px;font-weight:800;color:var(--red)}
+  .price-big.up{color:var(--green)}
+  .change{font-size:11px;color:var(--red)}
+  .change.up{color:var(--green)}
+  .mode-btn{font-size:9.5px;padding:2px 6px;border-radius:4px;background:#1c2532;color:#6ea8fe;cursor:pointer;border:none}
+  .mode-btn.live{background:#103b2c;color:var(--green)}
+  .ai-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:#10151d;border-bottom:1px solid #1a212b;font-size:11px;gap:6px}
+  .ai-pill{padding:3px 8px;border-radius:5px;font-weight:800;font-size:10.5px;white-space:nowrap}
+  .BUY{background:rgba(0,200,150,.18);color:var(--green);border:1px solid var(--green)}
+  .SELL{background:rgba(255,59,92,.18);color:var(--red);border:1px solid var(--red)}
+  .WAIT{background:rgba(245,185,66,.18);color:var(--yellow);border:1px solid var(--yellow)}
+  .chart-wrap{position:relative;flex:1;min-height:210px;background:var(--bg)}
+  canvas{width:100%;height:100%;display:block}
+  .ind-tag{position:absolute;top:6px;left:8px;font-size:9.5px;color:#6e7681;pointer-events:none}
+  .tf-bar{position:absolute;top:5px;right:8px;display:flex;gap:4px}
+  .tf-btn{background:#171c24;color:var(--muted);border:1px solid #252d3a;border-radius:4px;padding:2px 6px;font-size:9.5px;cursor:pointer}
+  .tf-btn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .panel{background:var(--panel);border-top:1px solid var(--line);padding:7px 10px}
+  .brain-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;font-size:10px}
+  .stat{background:var(--card);border:1px solid #1d2430;border-radius:6px;padding:4px 5px;text-align:center}
+  .stat small{color:var(--muted);font-size:9px;display:block}
+  .stat b{font-size:11px;display:block;margin-top:1px}
+  .conf-wrap{margin-top:6px;display:flex;align-items:center;gap:7px;font-size:10px}
+  .conf-track{flex:1;height:6px;background:#1b222c;border-radius:4px;overflow:hidden}
+  .conf-fill{height:100%;width:0%;background:linear-gradient(90deg,#f5b942,#00c896);transition:width .25s}
+  .acct-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;background:var(--card);border:1px solid #1d2430;border-radius:6px;padding:5px 8px}
+  .acct-row span b{font-size:11.5px}
+  .pos-badge{font-size:9.5px;padding:2px 6px;border-radius:4px;background:#1c2532;color:#9ca3af}
+  .pos-badge.open{background:rgba(47,124,246,.2);color:#6ea8fe;border:1px solid #2f7cf6}
+  .log-box{margin-top:5px;max-height:44px;overflow:hidden;font-size:9.5px;color:#9ca3af;line-height:1.35}
+  .log-box .win{color:var(--green)}
+  .log-box .loss{color:var(--red)}
+  .trade-bar{background:#0f1217;padding:8px 10px 10px;display:flex;align-items:center;gap:7px;border-top:1px solid #1c222c}
+  .btn-trade{flex:1;border:none;border-radius:20px;padding:9px 6px;color:#fff;font-weight:800;font-size:12.5px;display:flex;flex-direction:column;align-items:center;cursor:pointer;line-height:1.2}
+  .btn-trade small{font-size:9.5px;font-weight:500;opacity:.9}
+  .btn-sell{background:linear-gradient(180deg,#ff4766,#e02849)}
+  .btn-buy{background:linear-gradient(180deg,#3388ff,#1e63d6)}
+  .spread-box{width:52px;text-align:center;background:#171c24;border-radius:12px;padding:4px 2px;font-size:10.5px;font-weight:700}
+  .spread-box small{display:block;color:var(--muted);font-size:8.5px;font-weight:400}
+  .toast{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid #374151;color:#fff;padding:6px 12px;border-radius:8px;font-size:11px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;z-index:30}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="pair">
+        <div class="coin-icon">Au</div>
+        <span>XAUUSD <small style="color:#7d8794;font-weight:400">· 1m AI Pro</small></span>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <button id="modeBtn" class="mode-btn">Simulasi</button>
+        <button id="aiToggle" class="ai-toggle on">● AI AUTO ON</button>
+      </div>
+    </div>
+    <div class="price-row">
+      <div id="livePrice" class="price-big">3.523,600</div>
+      <div id="liveChange" class="change">-19,335 (-0,55%)</div>
+    </div>
+  </div>
+
+  <div class="ai-bar">
+    <div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+      AI: <span id="aiReason" style="color:#9ca3af">Training model...</span>
+    </div>
+    <div id="aiSignal" class="ai-pill WAIT">WAIT</div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chartCanvas"></canvas>
+    <div class="ind-tag">EMA 9/21 · Supertrend · AI Markers</div>
+    <div class="tf-bar">
+      <button class="tf-btn active" onclick="setSpeed(900,this)">1x</button>
+      <button class="tf-btn" onclick="setSpeed(400,this)">2x</button>
+      <button class="tf-btn" onclick="setSpeed(150,this)">5x</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="brain-grid">
+      <div class="stat"><small>Prob UP</small><b id="probUp">50%</b></div>
+      <div class="stat"><small>RSI 14</small><b id="rsiVal">50</b></div>
+      <div class="stat"><small>ATR 14</small><b id="atrVal">0.00</b></div>
+      <div class="stat"><small>Akurasi AI</small><b id="aiAcc">--</b></div>
+    </div>
+    <div class="conf-wrap">
+      <span>Confidence</span>
+      <div class="conf-track"><div id="confFill" class="conf-fill"></div></div>
+      <span id="confTxt">0%</span>
+    </div>
+    <div class="acct-row">
+      <span>Ekuitas: <b id="equityVal">$10,000.00</b></span>
+      <span>WR: <b id="wrVal">0%</b></span>
+      <span id="posBadge" class="pos-badge">Flat</span>
+    </div>
+    <div id="tradeLog" class="log-box">Log AI: Menunggu sinyal valid...</div>
+  </div>
+
+  <div class="trade-bar">
+    <button class="btn-trade btn-sell" onclick="manualTrade('SELL')">
+      ⚡ Jual <small id="bidPrice">3.523,53</small>
+    </button>
+    <div class="spread-box">
+      <span id="spreadVal">0.13</span>
+      <small>Spread</small>
+    </div>
+    <button class="btn-trade btn-buy" onclick="manualTrade('BUY')">
+      ⚡ Beli <small id="askPrice">3.523,66</small>
+    </button>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script>
+const CONFIG = {
+  contractSize: 100,
+  riskPerTrade: 0.005,
+  maxDailyLoss: 0.03,
+  maxConsecLoss: 3,
+  cooldownMs: 25000,
+  minConfidence: 0.68,
+  slAtrMult: 1.2,
+  tpAtrMult: 2.0,
+  spread: 0.13,
+  horizon: 3
+};
+
+let candles = [];
+let aiAuto = true;
+let liveMode = false;
+let ws = null;
+let tickMs = 900;
+let tickTimer = null;
+let wakeLock = null;
+
+let account = {
+  balance: 10000, equity: 10000, startOfDayEquity: 10000,
+  consecutiveLoss: 0, cooldownUntil: 0, trades: [],
+  wins: 0, losses: 0, grossProfit: 0, grossLoss: 0
+};
+
+let position = null;
+let lastTradeBar = -99;
+
+class TinyMLP {
+  constructor(inN, hidN) {
+    this.inN = inN; this.hidN = hidN; this.lr = 0.035;
+    this.w1 = Array.from({length: hidN}, () =>
+      Array.from({length: inN}, () => (Math.random() * 2 - 1) * 0.5));
+    this.b1 = new Array(hidN).fill(0);
+    this.w2 = Array.from({length: hidN}, () => (Math.random() * 2 - 1) * 0.5);
+    this.b2 = 0; this.accuracy = 0; this.samples = 0;
+  }
+  sigmoid(x) { return 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x)))); }
+  tanh(x) { return Math.tanh(x); }
+  forward(x) {
+    const h = new Array(this.hidN);
+    for (let j = 0; j < this.hidN; j++) {
+      let s = this.b1[j];
+      for (let i = 0; i < this.inN; i++) s += x[i] * this.w1[j][i];
+      h[j] = this.tanh(s);
+    }
+    let out = this.b2;
+    for (let j = 0; j < this.hidN; j++) out += h[j] * this.w2[j];
+    return { z: this.sigmoid(out), h };
+  }
+  predict(x) { return this.forward(x).z; }
+  trainStep(x, y) {
+    const { z, h } = this.forward(x);
+    const dz = z - y;
+    const oldW2 = [...this.w2];
+    this.b2 -= this.lr * dz;
+    for (let j = 0; j < this.hidN; j++) {
+      const dh = dz * oldW2[j] * (1 - h[j] * h[j]);
+      this.w2[j] -= this.lr * dz * h[j];
+      this.b1[j] -= this.lr * dh;
+      for (let i = 0; i < this.inN; i++) this.w1[j][i] -= this.lr * dh * x[i];
+    }
+    this.samples++;
+    this.accuracy = this.accuracy * 0.98 + ((z > 0.5) === (y > 0.5) ? 1 : 0) * 0.02;
+    return Math.abs(dz);
+  }
+}
+const aiNet = new TinyMLP(8, 6);
+
+function calcEMA(arr, p) {
+  const k = 2 / (p + 1), out = []; let prev = arr[0];
+  arr.forEach((v, i) => {
+    prev = i === 0 ? v : v * k + prev * (1 - k);
+    out.push(prev);
+  });
+  return out;
+}
+function calcRSI(arr, p = 14) {
+  if (arr.length < p + 1) return arr.map(() => 50);
+  const out = new Array(arr.length).fill(50);
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= p; i++) {
+    const d = arr[i] - arr[i - 1];
+    if (d >= 0) gain += d; else loss -= d;
+  }
+  gain /= p; loss /= p;
+  out[p] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  for (let i = p + 1; i < arr.length; i++) {
+    const d = arr[i] - arr[i - 1];
+    const g = d > 0 ? d : 0, l = d < 0 ? -d : 0;
+    gain = (gain * (p - 1) + g) / p;
+    loss = (loss * (p - 1) + l) / p;
+    out[i] = loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
+  }
+  return out;
+}
+function calcATR(cs, p = 14) {
+  const tr = cs.map((c, i) => {
+    if (i === 0) return c.high - c.low;
+    const prev = cs[i - 1].close;
+    return Math.max(c.high - c.low, Math.abs(c.high - prev), Math.abs(c.low - prev));
+  });
+  return calcEMA(tr, p);
+}
+function calcSupertrend(cs, p = 14, mult = 2) {
+  const atr = calcATR(cs, p);
+  const upper = [], lower = [], dir = [];
+  cs.forEach((c, i) => {
+    const hl2 = (c.high + c.low) / 2;
+    const u = hl2 + mult * atr[i], l = hl2 - mult * atr[i];
+    if (i === 0) { upper.push(u); lower.push(l); dir.push(1); }
+    else {
+      const fu = (u < upper[i-1] || cs[i-1].close > upper[i-1]) ? u : upper[i-1];
+      const fl = (l > lower[i-1] || cs[i-1].close < lower[i-1]) ? l : lower[i-1];
+      upper.push(fu); lower.push(fl);
+      if (c.close > fu) dir.push(1);
+      else if (c.close < fl) dir.push(-1);
+      else dir.push(dir[i-1]);
+    }
+  });
+  return { upper, lower, dir, atr };
+}
+
+function extractFeatureAt(idx) {
+  const closes = candles.map(c => c.close);
+  const ema9 = calcEMA(closes, 9), ema21 = calcEMA(closes, 21);
+  const ema12 = calcEMA(closes, 12), ema26 = calcEMA(closes, 26);
+  const rsi = calcRSI(closes, 14);
+  const st = calcSupertrend(candles.slice(0, idx + 1), 14, 2);
+  const atr = st.atr[idx] || 0.5;
+  const c = candles[idx];
+  const slice20 = closes.slice(Math.max(0, idx - 19), idx + 1);
+  const mean20 = slice20.reduce((a, b) => a + b, 0) / slice20.length;
+  const std20 = Math.sqrt(slice20.reduce((a, b) => a + (b - mean20) ** 2, 0) / slice20.length) || 0.001;
+  const zScore = (c.close - mean20) / std20;
+  const macdHist = (ema12[idx] - ema26[idx]) / atr;
+  const trend = (ema9[idx] - ema21[idx]) / atr;
+  const slope = (ema9[idx] - ema9[Math.max(0, idx - 2)]) / atr;
+  const rsiNorm = (rsi[idx] - 50) / 50;
+  const body = (c.close - c.open) / atr;
+  const stDir = st.dir[idx] || 1;
+  return [
+    Math.max(-2, Math.min(2, trend)),
+    Math.max(-2, Math.min(2, slope)),
+    Math.max(-1, Math.min(1, rsiNorm)),
+    Math.max(-2, Math.min(2, macdHist)),
+    Math.max(-2, Math.min(2, zScore / 2)),
+    stDir,
+    Math.max(-2, Math.min(2, body)),
+    Math.max(-2, Math.min(2, (c.high - c.low) / atr - 1))
+  ];
+}
+
+function retrainAI() {
+  if (candles.length < 35) return;
+  const H = CONFIG.horizon;
+  const xs = [], ys = [];
+  for (let i = 20; i < candles.length - H; i++) {
+    const x = extractFeatureAt(i);
+    const futureRet = candles[i + H].close - candles[i].close;
+    if (Math.abs(futureRet) < 0.12) continue;
+    xs.push(x); ys.push(futureRet > 0 ? 1 : 0);
+  }
+  if (xs.length < 10) return;
+  for (let ep = 0; ep < 60; ep++) {
+    for (let k = 0; k < xs.length; k++) aiNet.trainStep(xs[k], ys[k]);
+  }
+}
+
+function onlineUpdate() {
+  const H = CONFIG.horizon;
+  const i = candles.length - 1 - H;
+  if (i < 25) return;
+  const x = extractFeatureAt(i);
+  const ret = candles[i + H].close - candles[i].close;
+  if (Math.abs(ret) < 0.08) return;
+  const y = ret > 0 ? 1 : 0;
+  for (let k = 0; k < 8; k++) aiNet.trainStep(x, y);
+}
+
+function analyzeAI() {
+  if (candles.length < 30) {
+    return { signal: 'WAIT', probUp: 0.5, conf: 0, rsi: 50, atr: 0.5, reason: 'Warmup data...' };
+  }
+  const idx = candles.length - 1;
+  const x = extractFeatureAt(idx);
+  const probUp = aiNet.predict(x);
+  const closes = candles.map(c => c.close);
+  const ema9 = calcEMA(closes, 9), ema21 = calcEMA(closes, 21);
+  const rsi = calcRSI(closes, 14)[idx];
+  const st = calcSupertrend(candles, 14, 2);
+  const atr = st.atr[idx];
+  const conf = Math.abs(probUp - 0.5) * 2;
+  const trendUp = ema9[idx] > ema21[idx];
+  const trendDown = ema9[idx] < ema21[idx];
+  const stUp = st.dir[idx] === 1, stDown = st.dir[idx] === -1;
+  let signal = 'WAIT', reason = 'Menunggu konfirmasi AI & tren';
+  if (probUp > 0.5 + CONFIG.minConfidence / 2 && trendUp && stUp && rsi < 72 && rsi > 42) {
+    signal = 'BUY';
+    reason = `AI Bullish ${(probUp*100).toFixed(0)}% + Tren searah`;
+  } else if (probUp < 0.5 - CONFIG.minConfidence / 2 && trendDown && stDown && rsi > 28 && rsi < 58) {
+    signal = 'SELL';
+    reason = `AI Bearish ${((1-probUp)*100).toFixed(0)}% + Tren searah`;
+  }
+  document.getElementById('probUp').textContent = `${(probUp * 100).toFixed(0)}%`;
+  document.getElementById('probUp').style.color = probUp >= 0.5 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('rsiVal').textContent = rsi.toFixed(1);
+  document.getElementById('atrVal').textContent = atr.toFixed(2);
+  document.getElementById('aiAcc').textContent = `${(aiNet.accuracy * 100).toFixed(0)}%`;
+  document.getElementById('aiReason').textContent = reason;
+  const pill = document.getElementById('aiSignal');
+  pill.textContent = signal;
+  pill.className = `ai-pill ${signal}`;
+  const confPct = Math.min(100, conf * 100);
+  document.getElementById('confFill').style.width = `${confPct}%`;
+  document.getElementById('confTxt').textContent = `${confPct.toFixed(0)}%`;
+  return { signal, probUp, conf, rsi, atr, reason };
+}
+
+function fmt(n) { return n.toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
+function fmtUSD(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+function calcLots(entry, sl) {
+  const riskAmt = account.equity * CONFIG.riskPerTrade;
+  const slDist = Math.abs(entry - sl);
+  if (slDist <= 0.01) return 0.01;
+  let lots = riskAmt / (slDist * CONFIG.contractSize);
+  lots = Math.max(0.01, Math.min(1.0, Math.floor(lots * 100) / 100));
+  return lots;
+}
+
+function openTrade(side, analysis) {
+  const last = candles[candles.length - 1].close;
+  const entry = side === 'BUY' ? last + CONFIG.spread / 2 : last - CONFIG.spread / 2;
+  const atr = Math.max(0.25, analysis.atr);
+  const slDist = atr * CONFIG.slAtrMult;
+  const tpDist = atr * CONFIG.tpAtrMult;
+  const sl = side === 'BUY' ? entry - slDist : entry + slDist;
+  const tp = side === 'BUY' ? entry + tpDist : entry - tpDist;
+  const lots = calcLots(entry, sl);
+  position = { side, lots, entry, sl, tp, openBar: candles.length - 1 };
+  updatePosBadge();
+  logTrade(`${side} ${lots} lot @ ${fmt(entry)} | SL ${fmt(sl)} | TP ${fmt(tp)}`, 'neutral');
+  if (navigator.vibrate) navigator.vibrate(100);
+}
+
+function closeTrade(exitPrice, reason) {
+  if (!position) return;
+  const dir = position.side === 'BUY' ? 1 : -1;
+  const pnl = (exitPrice - position.entry) * dir * position.lots * CONFIG.contractSize
+    - CONFIG.spread * position.lots * CONFIG.contractSize * 0.5;
+  account.balance += pnl;
+  account.equity = account.balance;
+  if (pnl >= 0) {
+    account.wins++; account.grossProfit += pnl; account.consecutiveLoss = 0;
+  } else {
+    account.losses++; account.grossLoss += Math.abs(pnl); account.consecutiveLoss++;
+    if (account.consecutiveLoss >= CONFIG.maxConsecLoss) {
+      account.cooldownUntil = Date.now() + CONFIG.cooldownMs;
+      account.consecutiveLoss = 0;
+      logTrade('⛔ Cooldown 3 loss beruntun', 'loss');
+    }
+  }
+  const cls = pnl >= 0 ? 'win' : 'loss';
+  logTrade(`${reason} ${position.side} P/L ${pnl >= 0 ? '+' : ''}${fmtUSD(pnl)}`, cls);
+  position = null;
+  updatePosBadge();
+  updateAccountUI();
+  if (navigator.vibrate) navigator.vibrate(pnl >= 0 ? [50, 50, 50] : 300);
+}
+
+function manageOpenPosition() {
+  if (!position) return;
+  const c = candles[candles.length - 1];
+  if (position.side === 'BUY') {
+    if (c.low <= position.sl) closeTrade(position.sl, 'SL Hit');
+    else if (c.high >= position.tp) closeTrade(position.tp, 'TP Hit');
+  } else {
+    if (c.high >= position.sl) closeTrade(position.sl, 'SL Hit');
+    else if (c.low <= position.tp) closeTrade(position.tp, 'TP Hit');
+  }
+  if (position) {
+    const dir = position.side === 'BUY' ? 1 : -1;
+    const floatPnl = (c.close - position.entry) * dir * position.lots * CONFIG.contractSize;
+    account.equity = account.balance + floatPnl;
+    updateAccountUI();
+  }
+}
+
+function aiAutoDecision() {
+  const analysis = analyzeAI();
+  if (!aiAuto || position) return;
+  const dailyPnL = account.equity - account.startOfDayEquity;
+  if (dailyPnL <= -account.startOfDayEquity * CONFIG.maxDailyLoss) {
+    document.getElementById('aiReason').textContent = '🛑 Circuit Breaker: Rugi harian 3%';
+    return;
+  }
+  if (Date.now() < account.cooldownUntil) return;
+  if (candles.length - lastTradeBar < 4) return;
+  if (analysis.signal === 'BUY' || analysis.signal === 'SELL') {
+    openTrade(analysis.signal, analysis);
+    lastTradeBar = candles.length;
+  }
+}
+
+function manualTrade(side) {
+  if (position) { showToast('Masih ada posisi terbuka!'); return; }
+  const a = analyzeAI();
+  openTrade(side, a);
+  lastTradeBar = candles.length;
+}
+
+function updatePosBadge() {
+  const el = document.getElementById('posBadge');
+  if (!position) { el.textContent = 'Flat'; el.className = 'pos-badge'; }
+  else { el.textContent = `${position.side} ${position.lots} lot`; el.className = 'pos-badge open'; }
+}
+
+function updateAccountUI() {
+  document.getElementById('equity
